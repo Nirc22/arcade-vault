@@ -16,4 +16,11 @@ npx skills@latest add Klerith/fernando-skills
 ```
 
 
-## Hola mundo
+## Comandos
+
+```bash
+npm run dev     # servidor de desarrollo (Turbopack)
+npm run build   # build de producción
+npm run start   # servir el build
+npm run lint    # ESLint (flat config, eslint.config.mjs)
+```
