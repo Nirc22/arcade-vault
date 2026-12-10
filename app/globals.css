@@ -971,3 +971,32 @@ dialog.modal-bd::backdrop { background: transparent; }
   clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
 }
 @keyframes spinpix { to { transform: rotate(360deg); } }
+
+/* ===== ajustes sobre las plantillas ===== */
+
+/* El reset de Tailwind quita la negrita de los encabezados. */
+.av-hero h1, .hall-head h1, .detail-info h2, .auth-header h2, .modal h2, .leaderboard h3 { font-weight: bold; }
+
+/* La barra de la plantilla desborda a 390 px: basta con juntar sus elementos. */
+@media (max-width: 480px) {
+  .av-nav { gap: 12px; }
+  /* Con sesión el botón lleva el nombre, de hasta 10 caracteres sin cortes. */
+  .av-nav button.auth-btn { margin-left: 0; padding: 12px 10px; font-size: 8px; }
+}
+
+/* ===== foco de teclado ===== */
+:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+/* El clip-path de .btn y el borde de las pestañas recortan un contorno exterior. */
+.btn:focus-visible { outline-offset: -6px; }
+.auth-tabs button:focus-visible { outline-offset: -3px; }
+/* Estos campos ya marcan el foco con su borde. */
+.av-search input:focus-visible, .field input:focus-visible, .modal .input-row input:focus-visible { outline: 0; }
+
+/* ===== movimiento reducido ===== */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .card:hover { transform: none; }
+  /* Sin animación, estos elementos se quedarían en su estado inicial invisible. */
+  .hall-table .tr { opacity: 1; }
+  .toast-saved { width: auto; border-right: 0; }
+}

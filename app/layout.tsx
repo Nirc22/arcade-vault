@@ -10,6 +10,8 @@ const pressStart = Press_Start_2P({
   weight: "400",
   subsets: ["latin"],
   display: "swap",
+  // La fuente de respaldo ajustada dibuja ♥ y ≡ más anchos que en las plantillas.
+  adjustFontFallback: false,
 });
 
 const jetbrains = JetBrains_Mono({
