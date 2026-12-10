@@ -19,6 +19,8 @@ const jetbrains = JetBrains_Mono({
   weight: ["400", "500", "700"],
   subsets: ["latin"],
   display: "swap",
+  // La fuente de respaldo ajustada dibuja ▲ más grande que en las plantillas.
+  adjustFontFallback: false,
 });
 
 const courier = Courier_Prime({
@@ -26,6 +28,7 @@ const courier = Courier_Prime({
   weight: ["400", "700"],
   subsets: ["latin"],
   display: "swap",
+  adjustFontFallback: false,
 });
 
 export const metadata: Metadata = {
