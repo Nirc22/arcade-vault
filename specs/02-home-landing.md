@@ -1,6 +1,6 @@
 # SPEC 02 — Home de Arcade Vault
 
-> **Status:** Aprobado
+> **Status:** Implementado
 > **Depends on:** SPEC 01
 > **Date:** 2026-12-10
 > **Objective:** Implementar en `/` el home de `references/templates/home-about/` y mover la biblioteca a `/biblioteca`.
