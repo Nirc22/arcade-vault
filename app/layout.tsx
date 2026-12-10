@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
 import { Press_Start_2P, JetBrains_Mono, Courier_Prime } from "next/font/google";
+import { Suspense } from "react";
+import Footer from "@/components/Footer";
+import Nav from "@/components/Nav";
 import "./globals.css";
 
 const pressStart = Press_Start_2P({
@@ -7,6 +10,8 @@ const pressStart = Press_Start_2P({
   weight: "400",
   subsets: ["latin"],
   display: "swap",
+  // La fuente de respaldo ajustada dibuja ♥ y ≡ más anchos que en las plantillas.
+  adjustFontFallback: false,
 });
 
 const jetbrains = JetBrains_Mono({
@@ -14,6 +19,8 @@ const jetbrains = JetBrains_Mono({
   weight: ["400", "500", "700"],
   subsets: ["latin"],
   display: "swap",
+  // La fuente de respaldo ajustada dibuja ▲ más grande que en las plantillas.
+  adjustFontFallback: false,
 });
 
 const courier = Courier_Prime({
@@ -21,6 +28,7 @@ const courier = Courier_Prime({
   weight: ["400", "700"],
   subsets: ["latin"],
   display: "swap",
+  adjustFontFallback: false,
 });
 
 export const metadata: Metadata = {
@@ -37,7 +45,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body>
         <div className="av-bg" aria-hidden="true" />
         <div className="av-noise" aria-hidden="true" />
-        <div id="root">{children}</div>
+        <div id="root">
+          {/* usePathname suspende en rutas con params no generados en el build. */}
+          <Suspense fallback={<nav className="av-nav" />}>
+            <Nav />
+          </Suspense>
+          <main className="av-main">{children}</main>
+          <Footer />
+        </div>
       </body>
     </html>
   );
