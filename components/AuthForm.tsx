@@ -32,12 +32,12 @@ export default function AuthForm() {
   const submit = (event: FormEvent) => {
     event.preventDefault();
     signIn({ name: (fields.user || "PLAYER1").toUpperCase().slice(0, 10) });
-    router.push("/");
+    router.push("/biblioteca");
   };
 
   const playAsGuest = () => {
     signOut();
-    router.push("/");
+    router.push("/biblioteca");
   };
 
   return (

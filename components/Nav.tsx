@@ -10,7 +10,7 @@ export default function Nav() {
   const user = useUser();
   const [open, setOpen] = useState(false);
 
-  const libraryActive = pathname === "/" || pathname.startsWith("/juegos/");
+  const libraryActive = pathname === "/biblioteca" || pathname.startsWith("/juegos/");
   const salonActive = pathname === "/salon";
   const authActive = pathname === "/auth";
   const close = () => setOpen(false);
@@ -45,7 +45,7 @@ export default function Nav() {
           </div>
         </Link>
         <div className="links">
-          {link("/", "Biblioteca", libraryActive)}
+          {link("/biblioteca", "Biblioteca", libraryActive)}
           {link("/salon", "Salón de la Fama", salonActive)}
         </div>
         <div className="spacer"></div>
@@ -78,7 +78,7 @@ export default function Nav() {
       {/* inert: cerrado, el panel queda fuera de la pantalla y no debe recibir foco. */}
       <aside id="av-mobile-panel" className={`av-mobile-panel${open ? " open" : ""}`} inert={!open}>
         <div className="pixel neon-cyan" style={{ fontSize: 11, marginBottom: 16 }}>MENÚ</div>
-        {link("/", "Biblioteca", libraryActive)}
+        {link("/biblioteca", "Biblioteca", libraryActive)}
         {link("/salon", "Salón de la Fama", salonActive)}
         {link("/auth", user ? "Cuenta" : "Iniciar Sesión", authActive)}
         <div style={{ flex: 1 }}></div>
