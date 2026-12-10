@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useState } from "react";
+import GameOverModal from "@/components/GameOverModal";
 import type { Game } from "@/lib/games";
 import { useUser } from "@/lib/session";
 
@@ -13,11 +14,20 @@ export default function GamePlayer({ game }: { game: Game }) {
   const user = useUser();
   const [run, setRun] = useState(INITIAL_RUN);
   const [paused, setPaused] = useState(false);
-  const name = user?.name ?? "INVITADO";
+  const [over, setOver] = useState(false);
+  // Iniciales escritas en el modal; mientras no haya, vale el usuario con sesión.
+  const [alias, setAlias] = useState<string | null>(null);
+  const name = alias ?? user?.name ?? "INVITADO";
 
-  // Partida simulada: la puntuación sube sola mientras no esté en pausa.
+  const restart = () => {
+    setRun(INITIAL_RUN);
+    setPaused(false);
+    setOver(false);
+  };
+
+  // Partida simulada: la puntuación sube sola ni en pausa ni terminada.
   useEffect(() => {
-    if (paused) return;
+    if (paused || over) return;
     const timer = setInterval(() => {
       const points = Math.floor(10 + Math.random() * 90);
       setRun(({ score, level }) => {
@@ -26,13 +36,15 @@ export default function GamePlayer({ game }: { game: Game }) {
       });
     }, TICK_MS);
     return () => clearInterval(timer);
-  }, [paused]);
+  }, [paused, over]);
 
   // Next.js conserva oculta la página al salir; sin esto se volvería a la partida anterior.
   useLayoutEffect(() => {
     return () => {
       setRun(INITIAL_RUN);
       setPaused(false);
+      setOver(false);
+      setAlias(null);
     };
   }, []);
 
@@ -61,7 +73,7 @@ export default function GamePlayer({ game }: { game: Game }) {
           <button type="button" className="btn yellow" onClick={() => setPaused((value) => !value)}>
             {paused ? "REANUDAR" : "PAUSA"}
           </button>
-          <button type="button" className="btn magenta">
+          <button type="button" className="btn magenta" onClick={() => setOver(true)}>
             FIN
           </button>
           <Link href={`/juegos/${game.id}`} className="btn ghost">
@@ -96,6 +108,10 @@ export default function GamePlayer({ game }: { game: Game }) {
           <span>CARGA · 1MB</span>
         </div>
       </div>
+
+      {over && (
+        <GameOverModal gameId={game.id} score={run.score} name={name} onNameChange={setAlias} onRestart={restart} />
+      )}
     </div>
   );
 }
