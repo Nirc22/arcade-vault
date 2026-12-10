@@ -1228,6 +1228,9 @@ dialog.modal-bd::backdrop { background: transparent; }
   .av-nav button.auth-btn { margin-left: 0; padding: 12px 10px; font-size: 8px; }
 }
 
+/* Enlaces de pantallas que aún no existen. */
+.av-nav .links a[aria-disabled="true"], .av-mobile-panel a[aria-disabled="true"] { color: var(--ink-faint); opacity: 0.6; cursor: default; }
+
 /* ===== foco de teclado ===== */
 :focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
 /* El clip-path de .btn y el borde de las pestañas recortan un contorno exterior. */

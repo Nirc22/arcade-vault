@@ -10,6 +10,7 @@ export default function Nav() {
   const user = useUser();
   const [open, setOpen] = useState(false);
 
+  const homeActive = pathname === "/";
   const libraryActive = pathname === "/biblioteca" || pathname.startsWith("/juegos/");
   const salonActive = pathname === "/salon";
   const authActive = pathname === "/auth";
@@ -35,6 +36,13 @@ export default function Nav() {
     </Link>
   );
 
+  // La pantalla aún no existe: sin href no navega ni recibe foco.
+  const about = (
+    <a role="link" aria-disabled="true">
+      Acerca de
+    </a>
+  );
+
   return (
     <>
       <nav className="av-nav">
@@ -45,8 +53,10 @@ export default function Nav() {
           </div>
         </Link>
         <div className="links">
+          {link("/", "Inicio", homeActive)}
           {link("/biblioteca", "Biblioteca", libraryActive)}
           {link("/salon", "Salón de la Fama", salonActive)}
+          {about}
         </div>
         <div className="spacer"></div>
         <div className="coin-counter">
@@ -78,8 +88,10 @@ export default function Nav() {
       {/* inert: cerrado, el panel queda fuera de la pantalla y no debe recibir foco. */}
       <aside id="av-mobile-panel" className={`av-mobile-panel${open ? " open" : ""}`} inert={!open}>
         <div className="pixel neon-cyan" style={{ fontSize: 11, marginBottom: 16 }}>MENÚ</div>
+        {link("/", "Inicio", homeActive)}
         {link("/biblioteca", "Biblioteca", libraryActive)}
         {link("/salon", "Salón de la Fama", salonActive)}
+        {about}
         {link("/auth", user ? "Cuenta" : "Iniciar Sesión", authActive)}
         <div style={{ flex: 1 }}></div>
         <div className="pixel" style={{ fontSize: 9, color: "var(--ink-faint)", letterSpacing: "0.16em" }}>
