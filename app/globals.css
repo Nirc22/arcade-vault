@@ -1297,6 +1297,8 @@ dialog.modal-bd::backdrop { background: transparent; }
   margin: 0 0 12px; padding: 10px 12px; background: #000; border-left: 3px solid var(--magenta);
   font-family: var(--mono); font-size: 13px; line-height: 1.6; color: var(--magenta);
 }
+/* El reset de Tailwind agranda la letra del textarea respecto a la plantilla. */
+.contact-form textarea { font-size: 13.333px; line-height: normal; }
 .contact-form .btn:disabled { opacity: 0.6; cursor: progress; }
 /* Fuera de la vista pero en el DOM, para que los bots lo rellenen. */
 .hp-field { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
