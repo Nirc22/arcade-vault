@@ -18,7 +18,7 @@ En la plantilla el envío es simulado: solo cambia a un estado de éxito. Aquí 
 - Pantalla en `/acerca` con las tres partes de `about.jsx`: cabecera "ACERCA DE ARCADE VAULT" con sus tres destacados, banner divisor de píxeles y sección "CONTÁCTANOS".
 - Aparición con scroll del divisor y de la sección de contacto, con el `Reveal` de la SPEC 02.
 - Formulario con nombre, correo y mensaje, que envía un correo con Resend mediante una Server Action.
-- Estados del formulario: normal, campos vacíos (`shake`, como en la plantilla), error con mensaje y éxito con la terminal "VAULT-OS // TERMINAL".
+- Estados del formulario: normal, campos vacíos (`shake`, alerta y foco en el primer campo vacío), error con mensaje y éxito con la terminal "VAULT-OS // TERMINAL".
 - Validación en el servidor: campos obligatorios, formato de correo y longitudes máximas.
 - Honeypot contra bots.
 - Variables de entorno `RESEND_API_KEY`, `CONTACT_TO_EMAIL` y `CONTACT_FROM_EMAIL`, y un `.env.example` versionado.
@@ -29,6 +29,7 @@ En la plantilla el envío es simulado: solo cambia a un estado de éxito. Aquí 
 
 - Verificar un dominio propio en Resend (en desarrollo se usa `onboarding@resend.dev`).
 - Límite de envíos por IP o por usuario.
+- Mostrar `[ERROR]` si se pierde la conexión al enviar (hoy sale la pantalla de error de Next).
 - Guardar los mensajes en una base de datos o en `localStorage`.
 - Correo de confirmación al remitente.
 - Plantilla HTML del correo (se envía en texto plano).
@@ -42,7 +43,7 @@ En la plantilla el envío es simulado: solo cambia a un estado de éxito. Aquí 
 export const CONTACT_LIMITS = { name: 60, email: 120, message: 2000 } as const;
 
 export type ContactErrorCode =
-  | "empty"          // falta algún campo → solo `shake`, como la plantilla
+  | "empty"          // falta algún campo → `shake`, alerta y foco en el primer vacío
   | "invalid_email"  // el correo no tiene formato válido
   | "too_long"       // algún campo supera CONTACT_LIMITS
   | "send_failed";   // Resend falló o faltan variables de entorno
@@ -94,7 +95,7 @@ Las interfaces siguen la skill `/frontend-design`, con la plantilla como diseño
 3. Crear `app/acerca/actions.ts` con `sendContactMessage`: honeypot, validación, lectura de variables de entorno y envío con Resend. Sin interfaz todavía.
 4. Portar a `app/globals.css` el bloque `ABOUT PAGE` de `home-about/styles.css` (líneas del `about-hero` al `terminal-success`, con `@keyframes shake`), más `.fade-in` si falta. Añadir el estilo de la línea de error de la terminal y la clase oculta del honeypot. En el bloque de movimiento reducido, dejar visibles `.reveal` y desactivar `shake` y los píxeles animados del divisor.
 5. Crear `components/about/HighlightIcon.tsx` y `components/about/AboutHero.tsx` (cabecera, misión y los tres destacados), y `components/about/AboutDivider.tsx`.
-6. Crear `components/about/ContactForm.tsx`, componente de cliente con `useActionState(sendContactMessage)`. Incluye: `shake` ante `empty`, `invalid_email`, `too_long` y `send_failed`; línea `[ERROR]` en estilo terminal salvo en `empty`; conservación de lo escrito tras un error; botón deshabilitado con "ENVIANDO…" mientras se envía; terminal de éxito con `GRACIAS, {NOMBRE}` y botón "ENVIAR OTRO MENSAJE" que reinicia el formulario.
+6. Crear `components/about/ContactForm.tsx`, componente de cliente con `useActionState(sendContactMessage)`. Incluye: `shake` ante `empty`, `invalid_email`, `too_long` y `send_failed`; línea `[ERROR]` en estilo terminal, también en `empty`; foco en el primer campo vacío ante `empty`; conservación de lo escrito tras un error; botón deshabilitado con "ENVIANDO…" mientras se envía; terminal de éxito con `GRACIAS, {NOMBRE}` y botón "ENVIAR OTRO MENSAJE" que reinicia el formulario.
 7. Crear `components/about/ContactSection.tsx` (intro con los tres avisos + formulario) y `app/acerca/page.tsx`, que monta todo con `Reveal` en el divisor y en la sección de contacto.
 8. En `components/Nav.tsx`, convertir "Acerca de" en un enlace a `/acerca`, activo solo en `/acerca`, en la barra y en el panel móvil. Quitar `aria-disabled` y los estilos de "pantalla inexistente" de `app/globals.css` si ya no se usan.
 9. Probar un envío real con una clave de Resend en `.env.local` y revisar `/acerca` contra `home-about/arcade-vault-standalone.html` en escritorio y a 390 px.
@@ -119,7 +120,7 @@ Las interfaces siguen la skill `/frontend-design`, con la plantilla como diseño
 
 **Formulario**
 
-- [ ] Enviar con algún campo vacío produce `shake`, no muestra texto de error y no llama a Resend.
+- [ ] Enviar con algún campo vacío produce `shake`, muestra una alerta `[ERROR]` que pide completar el formulario, lleva el foco al primer campo vacío y no llama a Resend.
 - [ ] Enviar con un correo sin formato válido (p. ej. `abc`) produce `shake` y muestra una línea `[ERROR]`, y conserva lo escrito.
 - [ ] Un mensaje de más de 2000 caracteres es rechazado en el servidor con `too_long`.
 - [ ] Un envío válido muestra la terminal de éxito con `GRACIAS, {NOMBRE}` en mayúsculas.
@@ -140,7 +141,8 @@ Las interfaces siguen la skill `/frontend-design`, con la plantilla como diseño
 - **No:** `/about`. Rompe la convención de rutas del proyecto.
 - **Sí:** mostrar un error con texto ante fallos de correo o de envío, en el estilo terminal de la plantilla. El usuario necesita saber que su mensaje no salió.
 - **No:** solo `shake` para todos los errores. Un fallo de Resend sin explicación se parece a un formulario roto.
-- **Sí:** `shake` sin texto cuando faltan campos, igual que la plantilla.
+- **Sí:** con campos vacíos, además del `shake`, alerta `[ERROR]` y foco en el primer campo vacío. Con movimiento reducido no hay `shake` y no habría ninguna respuesta.
+- **No:** `shake` sin texto, como la plantilla. No explica qué falta.
 - **Sí:** validar en el servidor y no depender de la validación del navegador. Un cliente puede saltársela.
 - **Sí:** honeypot y límites de longitud como única protección anti-abuso. Sin dependencias ni infraestructura nueva.
 - **No:** límite de envíos por IP. En memoria no es fiable en serverless y uno fiable exige Redis o KV; irá en otra spec si hace falta.

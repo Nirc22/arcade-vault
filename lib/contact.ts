@@ -3,7 +3,7 @@
 export const CONTACT_LIMITS = { name: 60, email: 120, message: 2000 } as const;
 
 export type ContactErrorCode =
-  | "empty" // falta algún campo → solo `shake`, como la plantilla
+  | "empty" // falta algún campo
   | "invalid_email" // el correo no tiene formato válido
   | "too_long" // algún campo supera CONTACT_LIMITS
   | "send_failed"; // Resend falló o faltan variables de entorno
