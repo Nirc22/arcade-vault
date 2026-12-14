@@ -13,6 +13,7 @@ export default function Nav() {
   const homeActive = pathname === "/";
   const libraryActive = pathname === "/biblioteca" || pathname.startsWith("/juegos/");
   const salonActive = pathname === "/salon";
+  const aboutActive = pathname === "/acerca";
   const authActive = pathname === "/auth";
   const close = () => setOpen(false);
 
@@ -36,13 +37,6 @@ export default function Nav() {
     </Link>
   );
 
-  // La pantalla aún no existe: sin href no navega ni recibe foco.
-  const about = (
-    <a role="link" aria-disabled="true">
-      Acerca de
-    </a>
-  );
-
   return (
     <>
       <nav className="av-nav">
@@ -56,7 +50,7 @@ export default function Nav() {
           {link("/", "Inicio", homeActive)}
           {link("/biblioteca", "Biblioteca", libraryActive)}
           {link("/salon", "Salón de la Fama", salonActive)}
-          {about}
+          {link("/acerca", "Acerca de", aboutActive)}
         </div>
         <div className="spacer"></div>
         <div className="coin-counter">
@@ -91,7 +85,7 @@ export default function Nav() {
         {link("/", "Inicio", homeActive)}
         {link("/biblioteca", "Biblioteca", libraryActive)}
         {link("/salon", "Salón de la Fama", salonActive)}
-        {about}
+        {link("/acerca", "Acerca de", aboutActive)}
         {link("/auth", user ? "Cuenta" : "Iniciar Sesión", authActive)}
         <div style={{ flex: 1 }}></div>
         <div className="pixel" style={{ fontSize: 9, color: "var(--ink-faint)", letterSpacing: "0.16em" }}>
