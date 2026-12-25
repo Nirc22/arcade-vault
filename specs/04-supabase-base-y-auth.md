@@ -1,6 +1,6 @@
 # SPEC 04 — Supabase: base y autenticación
 
-> **Status:** Aprobado
+> **Status:** Implementado
 > **Depends on:** SPEC 01, SPEC 02
 > **Date:** 2026-12-24
 > **Objective:** Conectar la app con Supabase y sustituir la sesión simulada de `localStorage` por registro, inicio y cierre de sesión reales con correo y contraseña.
