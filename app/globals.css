@@ -846,6 +846,13 @@ dialog.modal-bd::backdrop { background: transparent; }
   transition: border-color 140ms, box-shadow 140ms;
 }
 .field input:focus { border-color: var(--cyan); box-shadow: 0 0 12px rgba(0,245,255,0.35); }
+.auth-error {
+  margin: 0 0 4px; padding: 10px 12px;
+  border: 1px solid var(--magenta);
+  font-family: var(--mono); font-size: 12px; line-height: 1.5;
+}
+.auth-card button:disabled { opacity: 0.5; cursor: wait; }
+.auth-card .btn:disabled:hover { box-shadow: none; transform: none; }
 .auth-divider {
   display: flex; align-items: center; gap: 12px;
   margin: 16px 0;
