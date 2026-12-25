@@ -1,13 +1,14 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { supabaseEnv } from "@/lib/supabase/env";
+import type { Database } from "@/lib/supabase/types";
 
 // Refresca la sesión guardada en cookies antes de servir la página. No protege ninguna ruta.
 export async function proxy(request: NextRequest) {
   const { url, publishableKey } = supabaseEnv();
   let response = NextResponse.next({ request });
 
-  const supabase = createServerClient(url, publishableKey, {
+  const supabase = createServerClient<Database>(url, publishableKey, {
     cookies: {
       getAll() {
         return request.cookies.getAll();

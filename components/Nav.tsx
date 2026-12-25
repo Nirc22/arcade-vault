@@ -64,7 +64,7 @@ export default function Nav() {
           <span>CRÉDITOS · 03</span>
         </div>
         {user ? (
-          <button type="button" className="btn ghost auth-btn" onClick={signOut} title="Cerrar sesión">
+          <button type="button" className="btn ghost auth-btn" onClick={() => void signOut()} title="Cerrar sesión">
             {user.name} ▾
           </button>
         ) : (

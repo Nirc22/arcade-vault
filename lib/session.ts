@@ -1,78 +1,70 @@
 import { useSyncExternalStore } from "react";
+import { createClient } from "@/lib/supabase/client";
 
-export type User = { name: string };
+export type User = { name: string }; // name = profiles.username
 
-const USER_KEY = "av_user";
+const OLD_USER_KEY = "av_user";
 const listeners = new Set<() => void>();
 
-// Respaldo en memoria: solo se usa si localStorage rechaza la escritura.
-let fallback: string | null | undefined;
+let started = false;
+// useSyncExternalStore exige la misma referencia mientras el usuario no cambie.
+let currentUser: User | null = null;
+// Id de la sesión vigente: descarta las lecturas de perfil que llegan tarde.
+let sessionId: string | null = null;
 
-// useSyncExternalStore exige la misma referencia mientras el valor no cambie.
-let cachedRaw: string | null = null;
-let cachedUser: User | null = null;
+function setUser(user: User | null): void {
+  if (user === currentUser) return;
+  currentUser = user;
+  listeners.forEach((listener) => listener());
+}
 
-function readRaw(): string | null {
-  if (fallback !== undefined) return fallback;
+async function loadProfile(id: string): Promise<void> {
+  const { data } = await createClient()
+    .from("profiles")
+    .select("username")
+    .eq("id", id)
+    .maybeSingle();
+  if (id === sessionId && data) setUser({ name: data.username });
+}
+
+// Una sola suscripción para toda la app; emite la sesión inicial y también los cambios de otras pestañas.
+function start(): void {
+  if (started) return;
+  started = true;
+
   try {
-    return localStorage.getItem(USER_KEY);
+    localStorage.removeItem(OLD_USER_KEY);
   } catch {
-    return null;
+    // Sin acceso a localStorage no hay nada que borrar.
   }
-}
 
-function parseUser(raw: string | null): User | null {
-  try {
-    const value: unknown = JSON.parse(raw ?? "null");
-    if (typeof value === "object" && value !== null && "name" in value && typeof value.name === "string") {
-      return { name: value.name };
-    }
-  } catch {
-    // JSON inválido equivale a "sin usuario".
-  }
-  return null;
-}
-
-function getSnapshot(): User | null {
-  const raw = readRaw();
-  if (raw !== cachedRaw) {
-    cachedRaw = raw;
-    cachedUser = parseUser(raw);
-  }
-  return cachedUser;
-}
-
-function getServerSnapshot(): User | null {
-  return null;
+  createClient().auth.onAuthStateChange((_event, session) => {
+    const id = session?.user.id ?? null;
+    if (id !== sessionId) setUser(null);
+    sessionId = id;
+    // Llamar a Supabase dentro de este callback puede bloquear el cliente: se lee después.
+    if (id && !currentUser) setTimeout(() => void loadProfile(id), 0);
+  });
 }
 
 function subscribe(listener: () => void): () => void {
   listeners.add(listener);
+  start();
   return () => {
     listeners.delete(listener);
   };
 }
 
-function write(raw: string | null): void {
-  try {
-    if (raw === null) localStorage.removeItem(USER_KEY);
-    else localStorage.setItem(USER_KEY, raw);
-    fallback = undefined;
-  } catch {
-    fallback = raw;
-  }
-  listeners.forEach((listener) => listener());
-}
-
-/** Usuario con sesión. Es `null` en el servidor y durante la hidratación. */
+/** Usuario con sesión. Es `null` en el servidor, en la hidratación y mientras carga la sesión. */
 export function useUser(): User | null {
-  return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+  return useSyncExternalStore(
+    subscribe,
+    () => currentUser,
+    () => null,
+  );
 }
 
-export function signIn(user: User): void {
-  write(JSON.stringify(user));
-}
-
-export function signOut(): void {
-  write(null);
+export async function signOut(): Promise<void> {
+  // "local": cierra solo este navegador y borra la sesión aunque Supabase no responda.
+  await createClient().auth.signOut({ scope: "local" });
 }
