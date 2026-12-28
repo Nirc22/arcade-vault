@@ -7,6 +7,8 @@ import GameOverModal from "@/components/GameOverModal";
 import type { Game } from "@/lib/games";
 import { useUser } from "@/lib/session";
 
+export type Phase = "ready" | "playing" | "paused" | "over";
+
 const TICK_MS = 220;
 const INITIAL_RUN = { score: 0, lives: 3, level: 1 };
 
@@ -14,22 +16,22 @@ export default function GamePlayer({ game }: { game: Game }) {
   const user = useUser();
   // ASTEROIDS es el único juego real; el resto sigue con la partida simulada.
   const isAsteroids = game.id === "asteroids";
+  // Solo el juego real tiene pantalla de inicio.
+  const initialPhase: Phase = isAsteroids ? "ready" : "playing";
+  const [phase, setPhase] = useState<Phase>(initialPhase);
   const [run, setRun] = useState(INITIAL_RUN);
-  const [paused, setPaused] = useState(false);
-  const [over, setOver] = useState(false);
   // Iniciales escritas en el modal; mientras no haya, vale el usuario con sesión.
   const [alias, setAlias] = useState<string | null>(null);
   const name = alias ?? user?.name ?? "INVITADO";
 
   const restart = () => {
     setRun(INITIAL_RUN);
-    setPaused(false);
-    setOver(false);
+    setPhase("playing");
   };
 
-  // Partida simulada: la puntuación sube sola ni en pausa ni terminada.
+  // Partida simulada: la puntuación sube sola salvo en pausa o terminada.
   useEffect(() => {
-    if (isAsteroids || paused || over) return;
+    if (isAsteroids || phase !== "playing") return;
     const timer = setInterval(() => {
       const points = Math.floor(10 + Math.random() * 90);
       setRun(({ score, lives, level }) => {
@@ -42,17 +44,16 @@ export default function GamePlayer({ game }: { game: Game }) {
       });
     }, TICK_MS);
     return () => clearInterval(timer);
-  }, [isAsteroids, paused, over]);
+  }, [isAsteroids, phase]);
 
   // Next.js conserva oculta la página al salir; sin esto se volvería a la partida anterior.
   useLayoutEffect(() => {
     return () => {
       setRun(INITIAL_RUN);
-      setPaused(false);
-      setOver(false);
+      setPhase(initialPhase);
       setAlias(null);
     };
-  }, []);
+  }, [initialPhase]);
 
   return (
     <div className="av-player fade-in">
@@ -81,14 +82,16 @@ export default function GamePlayer({ game }: { game: Game }) {
           <button
             type="button"
             className="btn yellow"
-            onClick={() => setPaused((value) => !value)}
+            disabled={phase === "ready"}
+            onClick={() => setPhase(phase === "paused" ? "playing" : "paused")}
           >
-            {paused ? "REANUDAR" : "PAUSA"}
+            {phase === "paused" ? "REANUDAR" : "PAUSA"}
           </button>
           <button
             type="button"
             className="btn magenta"
-            onClick={() => setOver(true)}
+            disabled={phase === "ready"}
+            onClick={() => setPhase("over")}
           >
             FIN
           </button>
@@ -101,7 +104,14 @@ export default function GamePlayer({ game }: { game: Game }) {
       <div className="crt">
         <div className="crt-screen">
           {isAsteroids ? (
-            <AsteroidsGame onStats={setRun} />
+            <AsteroidsGame
+              phase={phase}
+              onStats={setRun}
+              onStart={() => setPhase("playing")}
+              onPause={() => setPhase("paused")}
+              onResume={() => setPhase("playing")}
+              onGameOver={() => setPhase("over")}
+            />
           ) : (
             <div className="game-arena" aria-hidden="true">
               <div className="grid-floor"></div>
@@ -111,7 +121,38 @@ export default function GamePlayer({ game }: { game: Game }) {
               <div className="player-ship"></div>
             </div>
           )}
-          {paused && (
+          {phase === "ready" && (
+            <div className="start-screen">
+              <h2 className="pixel neon-cyan">{game.title}</h2>
+              <dl>
+                <dt>
+                  <kbd>←</kbd> <kbd>→</kbd>
+                </dt>
+                <dd>Girar</dd>
+                <dt>
+                  <kbd>↑</kbd>
+                </dt>
+                <dd>Propulsar</dd>
+                <dt>
+                  <kbd>ESPACIO</kbd>
+                </dt>
+                <dd>Disparar</dd>
+                <dt>
+                  <kbd>P</kbd> <kbd>ESC</kbd>
+                </dt>
+                <dd>Pausar</dd>
+              </dl>
+              <button
+                type="button"
+                className="btn yellow"
+                onClick={() => setPhase("playing")}
+              >
+                JUGAR
+              </button>
+              <p>o pulsa Espacio</p>
+            </div>
+          )}
+          {phase === "paused" && (
             <div
               role="status"
               className="crt-content"
@@ -143,7 +184,7 @@ export default function GamePlayer({ game }: { game: Game }) {
         </div>
       </div>
 
-      {over && (
+      {phase === "over" && (
         <GameOverModal
           gameId={game.id}
           score={run.score}
