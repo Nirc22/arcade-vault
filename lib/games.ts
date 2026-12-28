@@ -101,6 +101,23 @@ export const GAMES: Game[] = [
     best: 24,
     plays: "4.2K",
   },
+  {
+    id: "asteroids",
+    title: "ASTEROIDS",
+    short: "Parte asteroides y sobrevive al campo.",
+    long: "Tu nave flota en un espacio sin bordes: lo que sale por un lado vuelve por el otro. Parte los asteroides grandes en fragmentos cada vez más pequeños y atrapa el núcleo 3x para disparar en abanico.",
+    cat: "SHOOTER",
+    cover: "cover-asteroids",
+    color: "cyan",
+    best: 0,
+    plays: "0",
+  },
 ];
 
-export const CATS: ("TODOS" | Category)[] = ["TODOS", "ARCADE", "PUZZLE", "SHOOTER", "VERSUS"];
+export const CATS: ("TODOS" | Category)[] = [
+  "TODOS",
+  "ARCADE",
+  "PUZZLE",
+  "SHOOTER",
+  "VERSUS",
+];
