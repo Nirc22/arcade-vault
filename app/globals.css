@@ -1220,6 +1220,71 @@ a {
   color: var(--ink-dim);
 }
 
+/* Botones táctiles: solo con puntero impreciso (dedos). */
+.touch-controls,
+.start-screen .touch-hint {
+  display: none;
+}
+
+@media (pointer: coarse) {
+  .start-screen dl,
+  .start-screen .key-hint {
+    display: none;
+  }
+  .start-screen .touch-hint {
+    display: block;
+    max-width: 30ch;
+    text-align: center;
+    font-size: 12px;
+  }
+
+  .touch-controls {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 18px;
+    /* Ni desplazamiento ni zoom al jugar. */
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+  .touch-controls > div {
+    display: flex;
+    gap: 8px;
+  }
+  .touch-controls button {
+    display: grid;
+    place-items: center;
+    width: clamp(58px, 18vw, 80px);
+    aspect-ratio: 1;
+    padding: 0;
+    border: 2px solid var(--cyan);
+    border-radius: 50%;
+    background: var(--bg-2);
+    color: var(--cyan);
+    font-family: var(--pixel);
+    font-size: 9px;
+    touch-action: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .touch-controls button.thrust {
+    border-color: var(--magenta);
+    color: var(--magenta);
+  }
+  .touch-controls button.fire {
+    border-color: var(--ink);
+    color: var(--ink);
+  }
+  .touch-controls button[data-pressed] {
+    background: color-mix(in srgb, currentColor 30%, transparent);
+    box-shadow: 0 0 16px currentColor;
+  }
+  .touch-controls svg {
+    width: 40%;
+    fill: currentColor;
+  }
+}
+
 /* fake in-screen game */
 .game-arena {
   position: absolute;

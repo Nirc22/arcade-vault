@@ -22,6 +22,7 @@ export default function GamePlayer({ game }: { game: Game }) {
   const [run, setRun] = useState(INITIAL_RUN);
   // Iniciales escritas en el modal; mientras no haya, vale el usuario con sesión.
   const [alias, setAlias] = useState<string | null>(null);
+  const [touchSlot, setTouchSlot] = useState<HTMLDivElement | null>(null);
   const name = alias ?? user?.name ?? "INVITADO";
 
   const restart = () => {
@@ -106,6 +107,7 @@ export default function GamePlayer({ game }: { game: Game }) {
           {isAsteroids ? (
             <AsteroidsGame
               phase={phase}
+              touchSlot={touchSlot}
               onStats={setRun}
               onStart={() => setPhase("playing")}
               onPause={() => setPhase("paused")}
@@ -149,7 +151,11 @@ export default function GamePlayer({ game }: { game: Game }) {
               >
                 JUGAR
               </button>
-              <p>o pulsa Espacio</p>
+              <p className="key-hint">o pulsa Espacio</p>
+              <p className="touch-hint">
+                Gira y propulsa con las flechas y dispara con FUEGO, bajo la
+                pantalla.
+              </p>
             </div>
           )}
           {phase === "paused" && (
@@ -183,6 +189,8 @@ export default function GamePlayer({ game }: { game: Game }) {
           <span>CARGA · 1MB</span>
         </div>
       </div>
+
+      {isAsteroids && <div ref={setTouchSlot}></div>}
 
       {phase === "over" && (
         <GameOverModal

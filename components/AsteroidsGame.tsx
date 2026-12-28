@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useEffectEvent, useRef } from "react";
+import { createPortal } from "react-dom";
 import type { Phase } from "@/components/GamePlayer";
+import TouchControls from "@/components/TouchControls";
 import {
   createAsteroidsEngine,
   type Action,
@@ -25,6 +27,7 @@ const fromControl = (target: EventTarget | null) =>
 
 type Props = {
   phase: Phase;
+  touchSlot: HTMLElement | null; // dónde van los botones táctiles
   onStats: (stats: Stats) => void;
   onStart: () => void;
   onPause: () => void;
@@ -34,6 +37,7 @@ type Props = {
 
 export default function AsteroidsGame({
   phase,
+  touchSlot,
   onStats,
   onStart,
   onPause,
@@ -142,12 +146,23 @@ export default function AsteroidsGame({
   }, [phase]);
 
   return (
-    <canvas
-      ref={canvasRef}
-      className="game-canvas"
-      role="img"
-      aria-label="Campo de juego de ASTEROIDS"
-      tabIndex={-1}
-    />
+    <>
+      <canvas
+        ref={canvasRef}
+        className="game-canvas"
+        role="img"
+        aria-label="Campo de juego de ASTEROIDS"
+        tabIndex={-1}
+      />
+      {/* Fuera del CRT, para no tapar el juego. */}
+      {touchSlot &&
+        createPortal(
+          <TouchControls
+            onPress={(action) => engineRef.current?.press(action)}
+            onRelease={(action) => engineRef.current?.release(action)}
+          />,
+          touchSlot,
+        )}
+    </>
   );
 }
