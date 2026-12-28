@@ -2,16 +2,18 @@
 
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useState } from "react";
+import AsteroidsGame from "@/components/AsteroidsGame";
 import GameOverModal from "@/components/GameOverModal";
 import type { Game } from "@/lib/games";
 import { useUser } from "@/lib/session";
 
-const LIVES = 3;
 const TICK_MS = 220;
-const INITIAL_RUN = { score: 0, level: 1 };
+const INITIAL_RUN = { score: 0, lives: 3, level: 1 };
 
 export default function GamePlayer({ game }: { game: Game }) {
   const user = useUser();
+  // ASTEROIDS es el único juego real; el resto sigue con la partida simulada.
+  const isAsteroids = game.id === "asteroids";
   const [run, setRun] = useState(INITIAL_RUN);
   const [paused, setPaused] = useState(false);
   const [over, setOver] = useState(false);
@@ -27,16 +29,20 @@ export default function GamePlayer({ game }: { game: Game }) {
 
   // Partida simulada: la puntuación sube sola ni en pausa ni terminada.
   useEffect(() => {
-    if (paused || over) return;
+    if (isAsteroids || paused || over) return;
     const timer = setInterval(() => {
       const points = Math.floor(10 + Math.random() * 90);
-      setRun(({ score, level }) => {
+      setRun(({ score, lives, level }) => {
         const next = score + points;
-        return { score: next, level: next % 2500 < 100 ? level + 1 : level };
+        return {
+          score: next,
+          lives,
+          level: next % 2500 < 100 ? level + 1 : level,
+        };
       });
     }, TICK_MS);
     return () => clearInterval(timer);
-  }, [paused, over]);
+  }, [isAsteroids, paused, over]);
 
   // Next.js conserva oculta la página al salir; sin esto se volvería a la partida anterior.
   useLayoutEffect(() => {
@@ -54,7 +60,9 @@ export default function GamePlayer({ game }: { game: Game }) {
         <div style={{ display: "flex", gap: 24, flexWrap: "wrap" }}>
           <div className="hud-stat">
             <div className="l">Jugador</div>
-            <div className="v" style={{ color: "var(--ink)" }}>{name}</div>
+            <div className="v" style={{ color: "var(--ink)" }}>
+              {name}
+            </div>
           </div>
           <div className="hud-stat">
             <div className="l">Puntuación</div>
@@ -62,7 +70,7 @@ export default function GamePlayer({ game }: { game: Game }) {
           </div>
           <div className="hud-stat lives">
             <div className="l">Vidas</div>
-            <div className="v">{"♥ ".repeat(LIVES).trim()}</div>
+            <div className="v">{"♥ ".repeat(run.lives).trim() || "—"}</div>
           </div>
           <div className="hud-stat level">
             <div className="l">Nivel</div>
@@ -70,10 +78,18 @@ export default function GamePlayer({ game }: { game: Game }) {
           </div>
         </div>
         <div className="hud-actions">
-          <button type="button" className="btn yellow" onClick={() => setPaused((value) => !value)}>
+          <button
+            type="button"
+            className="btn yellow"
+            onClick={() => setPaused((value) => !value)}
+          >
             {paused ? "REANUDAR" : "PAUSA"}
           </button>
-          <button type="button" className="btn magenta" onClick={() => setOver(true)}>
+          <button
+            type="button"
+            className="btn magenta"
+            onClick={() => setOver(true)}
+          >
             FIN
           </button>
           <Link href={`/juegos/${game.id}`} className="btn ghost">
@@ -84,18 +100,36 @@ export default function GamePlayer({ game }: { game: Game }) {
 
       <div className="crt">
         <div className="crt-screen">
-          <div className="game-arena" aria-hidden="true">
-            <div className="grid-floor"></div>
-            <div className="enemy e1"></div>
-            <div className="enemy e2"></div>
-            <div className="enemy e3"></div>
-            <div className="player-ship"></div>
-          </div>
+          {isAsteroids ? (
+            <AsteroidsGame onStats={setRun} />
+          ) : (
+            <div className="game-arena" aria-hidden="true">
+              <div className="grid-floor"></div>
+              <div className="enemy e1"></div>
+              <div className="enemy e2"></div>
+              <div className="enemy e3"></div>
+              <div className="player-ship"></div>
+            </div>
+          )}
           {paused && (
-            <div role="status" className="crt-content" style={{ background: "rgba(0,0,0,0.6)", zIndex: 5 }}>
+            <div
+              role="status"
+              className="crt-content"
+              style={{ background: "rgba(0,0,0,0.6)", zIndex: 5 }}
+            >
               <div>
-                <div className="pixel neon-yellow" style={{ fontSize: 22 }}>EN PAUSA</div>
-                <div className="mono" style={{ fontSize: 11, color: "var(--ink-dim)", marginTop: 10, letterSpacing: "0.16em" }}>
+                <div className="pixel neon-yellow" style={{ fontSize: 22 }}>
+                  EN PAUSA
+                </div>
+                <div
+                  className="mono"
+                  style={{
+                    fontSize: 11,
+                    color: "var(--ink-dim)",
+                    marginTop: 10,
+                    letterSpacing: "0.16em",
+                  }}
+                >
                   PULSA REANUDAR PARA CONTINUAR
                 </div>
               </div>
@@ -110,7 +144,13 @@ export default function GamePlayer({ game }: { game: Game }) {
       </div>
 
       {over && (
-        <GameOverModal gameId={game.id} score={run.score} name={name} onNameChange={setAlias} onRestart={restart} />
+        <GameOverModal
+          gameId={game.id}
+          score={run.score}
+          name={name}
+          onNameChange={setAlias}
+          onRestart={restart}
+        />
       )}
     </div>
   );
