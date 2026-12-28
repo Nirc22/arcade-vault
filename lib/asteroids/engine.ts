@@ -27,6 +27,20 @@ const RADII = [0, 16, 30, 50]; // por tamaño 1, 2, 3
 const SPEEDS = [0, 85, 55, 32]; // velocidad base por tamaño
 const POINTS = [0, 100, 50, 20]; // puntos por tamaño
 
+// Los mismos valores que los tokens de neón de app/globals.css.
+const COLORS = {
+  ship: "#00f5ff", // --cyan
+  asteroid: "#f5ff00", // --yellow
+  bullet: "#fff",
+  thrust: "#ff006e", // --magenta
+  powerUp: "#00ff88", // --green
+};
+const GLOW = 8; // desenfoque del brillo, en unidades del mundo
+
+// `px` son las unidades del mundo que ocupa un píxel de pantalla: en pantallas
+// pequeñas los trazos engordan para que se sigan viendo.
+const stroke = (width: number, px: number) => Math.max(width, 1.2 * px);
+
 const wrap = (v: number, max: number) => ((v % max) + max) % max;
 const dist = (a: { x: number; y: number }, b: { x: number; y: number }) =>
   Math.hypot(a.x - b.x, a.y - b.y);
@@ -57,10 +71,12 @@ class Bullet {
     if (this.ttl <= 0) this.dead = true;
   }
 
-  draw(ctx: CanvasRenderingContext2D) {
-    ctx.fillStyle = "#fff";
+  draw(ctx: CanvasRenderingContext2D, px: number) {
+    ctx.fillStyle = COLORS.bullet;
+    ctx.shadowColor = COLORS.bullet;
     ctx.beginPath();
-    ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+    // Solo cambia el dibujo: las colisiones usan el centro de la bala.
+    ctx.arc(this.x, this.y, Math.max(this.radius, 1.5 * px), 0, Math.PI * 2);
     ctx.fill();
   }
 }
@@ -113,12 +129,13 @@ class Asteroid {
     ];
   }
 
-  draw(ctx: CanvasRenderingContext2D) {
+  draw(ctx: CanvasRenderingContext2D, px: number) {
     ctx.save();
     ctx.translate(this.x, this.y);
     ctx.rotate(this.rot);
-    ctx.strokeStyle = "#fff";
-    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = COLORS.asteroid;
+    ctx.shadowColor = COLORS.asteroid;
+    ctx.lineWidth = stroke(1.5, px);
     ctx.lineJoin = "round";
     ctx.beginPath();
     ctx.moveTo(this.verts[0][0], this.verts[0][1]);
@@ -156,18 +173,20 @@ class PowerUp {
     if (this.ttl <= 0) this.dead = true;
   }
 
-  draw(ctx: CanvasRenderingContext2D) {
+  draw(ctx: CanvasRenderingContext2D, px: number) {
     if (this.ttl < 2 && Math.floor(this.ttl * 8) % 2 === 0) return;
     const pulse = 0.85 + Math.sin(performance.now() / 150) * 0.15;
     ctx.save();
     ctx.translate(this.x, this.y);
     ctx.rotate(Math.PI / 4);
-    ctx.strokeStyle = "#0ff";
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = COLORS.powerUp;
+    ctx.shadowColor = COLORS.powerUp;
+    ctx.lineWidth = stroke(2, px);
     const r = this.radius * pulse;
     ctx.strokeRect(-r, -r, r * 2, r * 2);
     ctx.restore();
-    ctx.fillStyle = "#0ff";
+    ctx.fillStyle = COLORS.powerUp;
+    ctx.shadowColor = COLORS.powerUp; // restore() lo había deshecho
     ctx.font = "bold 12px monospace";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
@@ -242,7 +261,7 @@ class Ship {
     return [new Bullet(ox, oy, this.angle)];
   }
 
-  draw(ctx: CanvasRenderingContext2D) {
+  draw(ctx: CanvasRenderingContext2D, px: number) {
     if (this.dead) return;
     // Parpadeo durante la invencibilidad de reaparición
     if (this.invincible > 0 && Math.floor(this.invincible * 8) % 2 === 0)
@@ -251,8 +270,9 @@ class Ship {
     ctx.save();
     ctx.translate(this.x, this.y);
     ctx.rotate(this.angle);
-    ctx.strokeStyle = "#fff";
-    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = COLORS.ship;
+    ctx.shadowColor = COLORS.ship;
+    ctx.lineWidth = stroke(1.5, px);
     ctx.lineJoin = "round";
 
     // Silueta clásica: triángulo con muesca trasera
@@ -270,7 +290,8 @@ class Ship {
       ctx.moveTo(-8, -4);
       ctx.lineTo(-8 - rand(6, 14), 0);
       ctx.lineTo(-8, 4);
-      ctx.strokeStyle = "rgba(255, 130, 0, 0.85)";
+      ctx.strokeStyle = COLORS.thrust;
+      ctx.shadowColor = COLORS.thrust;
       ctx.stroke();
     }
 
@@ -304,10 +325,10 @@ class Particle {
     if (this.ttl <= 0) this.dead = true;
   }
 
-  draw(ctx: CanvasRenderingContext2D) {
+  draw(ctx: CanvasRenderingContext2D, px: number) {
     const alpha = this.ttl / this.life;
     ctx.strokeStyle = `rgba(255,255,255,${alpha.toFixed(2)})`;
-    ctx.lineWidth = 1;
+    ctx.lineWidth = stroke(1, px);
     ctx.beginPath();
     ctx.moveTo(this.x, this.y);
     ctx.lineTo(this.x - this.vx * 0.05, this.y - this.vy * 0.05);
@@ -505,19 +526,27 @@ export function createAsteroidsEngine(
     ctx.fillRect(0, 0, W, H);
     if (state === "idle") return;
 
-    particles.forEach((p) => p.draw(ctx));
-    asteroids.forEach((a) => a.draw(ctx));
-    powerUps.forEach((p) => p.draw(ctx));
-    bullets.forEach((b) => b.draw(ctx));
-    ship.draw(ctx);
+    const px = canvas.clientWidth ? W / canvas.clientWidth : 1;
+
+    // Las partículas son muchas y van sin brillo.
+    particles.forEach((p) => p.draw(ctx, px));
+
+    // shadowBlur no sigue la transformación: se escala a mano.
+    ctx.shadowBlur = (GLOW * canvas.width) / W;
+    asteroids.forEach((a) => a.draw(ctx, px));
+    powerUps.forEach((p) => p.draw(ctx, px));
+    bullets.forEach((b) => b.draw(ctx, px));
+    ship.draw(ctx, px);
 
     if (ship.tripleShot > 0) {
-      ctx.font = "15px monospace";
+      ctx.font = `${Math.max(15, 11 * px)}px monospace`;
       ctx.textAlign = "left";
       ctx.textBaseline = "alphabetic";
-      ctx.fillStyle = "#0ff";
-      ctx.fillText(`3x  ${ship.tripleShot.toFixed(1)}s`, 14, 26);
+      ctx.fillStyle = COLORS.powerUp;
+      ctx.shadowColor = COLORS.powerUp;
+      ctx.fillText(`3x  ${ship.tripleShot.toFixed(1)}s`, 14, 30);
     }
+    ctx.shadowBlur = 0; // el fondo del siguiente fotograma va sin brillo
   }
 
   // Avisa a quien escucha solo si algún valor ha cambiado.
